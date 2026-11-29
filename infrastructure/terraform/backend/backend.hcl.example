@@ -1,0 +1,5 @@
+bucket         = "YOUR_TF_STATE_BUCKET"
+key            = "eks/terraform.tfstate"
+region         = "YOUR_AWS_REGION"
+dynamodb_table = "YOUR_TF_LOCK_TABLE"
+encrypt        = true

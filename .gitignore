@@ -1,0 +1,23 @@
+# Runtime configuration and credentials
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/kubeconfig
+**/kubeconfig.*
+**/*credentials*
+**/terraform.tfstate*
+**/.terraform/
+**/*.tfvars
+!**/*.tfvars.example
+
+# Local/editor and generated output
+.DS_Store
+Thumbs.db
+**/.vscode/
+**/.idea/
+**/node_modules/
+**/coverage/
+**/dist/
+**/*.log

@@ -1,0 +1,9 @@
+region             = "YOUR_AWS_REGION"
+cluster_name       = "YOUR_EKS_CLUSTER_NAME"
+cluster_version    = "1.37"
+availability_zones = ["YOUR_AWS_REGIONa", "YOUR_AWS_REGIONb", "YOUR_AWS_REGIONc"]
+
+# Replace these with non-overlapping CIDRs appropriate for your VPC design.
+vpc_cidr             = "10.0.0.0/16"
+private_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+public_subnet_cidrs  = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24"]

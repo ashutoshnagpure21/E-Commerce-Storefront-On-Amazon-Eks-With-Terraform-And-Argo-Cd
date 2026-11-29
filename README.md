@@ -1,79 +1,54 @@
-# End-to-End Cloud-Native E-Commerce DevOps & GitOps on AWS
+# End-to-End E-Commerce DevOps and GitOps on AWS
 
-A reproducible portfolio project that brings together the OpenTelemetry Astronomy Shop, Docker, Kubernetes, Terraform, GitHub Actions, Argo CD, AWS EKS, the AWS Load Balancer Controller, and Route 53.
+A portfolio repository for the deployment, infrastructure, and GitOps configuration of the OpenTelemetry Astronomy Shop demo. It contains Terraform, Kubernetes manifests, an Argo CD Application template, static validation, and implementation-focused documentation. The application source remains in its [original repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project) and is not duplicated here.
 
-> **Deployment status:** this repository documents a completed AWS implementation and provides reusable templates. It does not claim that the example environment is currently online. HTTP through an ALB was verified with `curl --resolve`. Public DNS and HTTPS were not verified. At the final Argo CD capture, the `product-catalog` application was `Synced` but `Degraded`, with a new pod still pending.
+> **Status:** EKS was provisioned with Terraform. HTTP routing through an ALB was verified using `curl --resolve`. Public DNS and HTTPS were not verified. At the final Argo CD capture, `product-catalog` was `Synced` but `Degraded`, with a new pod still pending. These are historical implementation notes, not a claim that the environment is currently live or healthy.
 
-> **Safety:** no workflow in this repository publishes container images, changes Kubernetes manifests, or provisions AWS resources automatically. Review every plan and image reference before deploying. AWS deployment is intentionally an explicit, manual step.
-
-## What this project demonstrates
-
-- A multi-service e-commerce demo built and run with Docker Compose, with Kubernetes manifests for EKS.
-- Terraform modules for the VPC, EKS cluster, and managed node groups, plus a separate S3/DynamoDB backend bootstrap template.
-- A GitHub Actions build and test workflow for the product-catalog service. The former Docker Hub push and automatic manifest-commit steps have been removed.
-- An Argo CD `Application` example with automated sync disabled.
-- Documented implementation evidence, known gaps, troubleshooting, and targeted cleanup.
+> **Safety:** GitHub Actions checks Terraform formatting and YAML. It does not publish images, change manifests, deploy to AWS, or create infrastructure. Argo CD automated sync is disabled. Review plans and manifest diffs before any manual operation.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Dev[Developer] -->|commit and pull request| GitHub[GitHub repository]
-  GitHub -->|CI: build and test| Actions[GitHub Actions]
-  GitHub -->|reviewed manifests| Argo[Argo CD]
+  AppSource[Application source in original repo] --> Images[Container images]
+  Developer[Developer] -->|Terraform, manifests, docs| Repo[This GitHub repository]
+  Repo -->|format and YAML checks| Actions[GitHub Actions]
+  Repo -->|reviewed manifests| Argo[Argo CD]
   Argo --> EKS[AWS EKS]
-  EKS --> Shop[OpenTelemetry Astronomy Shop services]
+  Images --> EKS
+  EKS --> Shop[OpenTelemetry Astronomy Shop]
   Shop --> ALB[AWS Load Balancer Controller and ALB]
-  Route53[Route 53 DNS] -. optional, requires configuration .-> ALB
-  TF[Terraform] --> VPC[VPC, subnets, NAT]
+  DNS[Route 53] -. optional, not verified .-> ALB
+  TF[Terraform] --> Network[VPC, subnets, NAT]
   TF --> EKS
   TF -. remote state .-> State[S3 and DynamoDB]
 ```
 
-The diagram combines the observed implementation and the reusable target design. DNS and HTTPS remain unverified; Route 53 is shown as an optional integration, not a verified live endpoint.
+Route 53 and HTTPS are target integrations, not verified endpoints. The diagram shows the historical design and current repository boundaries.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
-| `application/` | Application source and upstream Docker Compose/Kubernetes build contexts. |
-| `infrastructure/terraform/eks/` | EKS and VPC Terraform configuration. The original singular `module/` layout is preserved so the module source paths still resolve. |
-| `infrastructure/terraform/backend/` | Separate, local-state bootstrap for the remote state bucket and lock table. |
-| `gitops/argocd/` | Argo CD Application template for the product-catalog manifests. |
-| `docs/` | Architecture, setup, evidence, troubleshooting, attribution, and cleanup guidance. |
+| `application/kubernetes/` | Kubernetes deployment and service manifests copied from the source project. |
+| `application/LICENSE` | Retained upstream application license for the copied manifests. |
+| `infrastructure/terraform/eks/` | VPC, EKS, and managed node-group Terraform configuration. |
+| `infrastructure/terraform/backend/` | Separate S3 state bucket and DynamoDB lock-table bootstrap template. |
+| `gitops/argocd/` | Argo CD Application template with manual sync. |
+| `docs/` | Architecture, setup, verification, troubleshooting, attribution, and cleanup. |
 
-Course notes are not redistributed. See [Attribution and licensing](docs/attribution.md) for the upstream application and the course notes reference.
+The full application source and Docker Compose configuration are linked from the [original source repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project). Course notes are not redistributed; see [Attribution and licensing](docs/attribution.md).
 
-## Prerequisites
+## AWS and GitOps workflow
 
-- Docker Desktop or Docker Engine with Compose v2 for the local demo.
-- Terraform CLI, AWS CLI, `kubectl`, and Helm only for the optional EKS path.
-- An AWS account and permissions appropriate to the selected resources before any manual deployment.
-- An EKS cluster and Argo CD only if you choose to follow the GitOps path.
+Read the [deployment guide](docs/deployment.md) and [Terraform guide](docs/terraform.md) first. Templates use placeholders and require account-specific values. Terraform apply, cluster changes, and Argo CD sync are manual operator decisions; none run from GitHub Actions.
 
-No AWS credentials, account identifiers, domain names, kubeconfig, Terraform state, or private keys are included.
+## What was verified
 
-## Run the demo locally
+- Terraform provisioned an EKS environment, and an ALB controller IRSA trust issue was corrected using the active cluster's OIDC issuer.
+- HTTP through the ALB returned the Astronomy Shop when tested with `curl --resolve`.
+- Public DNS and HTTPS were not verified.
+- `product-catalog` was `Synced` but `Degraded` at the final Argo CD capture, with a new pod pending.
+- Targeted AWS cleanup was completed for the project resources. The domain registration was retained. No account-wide zero-billing claim is made.
 
-```bash
-cd application
-cp .env.example .env
-# Review .env and replace the local-only sample password before sharing a running environment.
-docker compose up --build
-```
-
-Use the application README and Compose files under `application/` for service details and local endpoints. Stop the demo with `docker compose down` from the same directory.
-
-## Terraform and GitOps
-
-Read the [Terraform guide](docs/terraform.md) and [deployment guide](docs/deployment.md) before making cloud changes. Templates contain placeholders that must be replaced with values for your own account. The commands there are examples; **do not run `terraform apply` or sync Argo CD without first reviewing the plan and target cluster**.
-
-## Verification and known limits
-
-- Verified during the implementation: Terraform created the EKS environment; the ALB controller IRSA trust was corrected to use the current cluster OIDC issuer; HTTP `curl --resolve` returned the Astronomy Shop.
-- Not verified: public DNS resolution and HTTPS.
-- Final observed GitOps state: `product-catalog` was `Synced` and `Degraded`, with a pending new pod. This is not a healthy/live claim.
-- Targeted AWS cleanup was completed, including the state bucket and lock table, EKS cluster, EC2/EBS resources, ALB, hosted zone, ALB IAM role/policy, EKS OIDC provider, and the CloudFormation termination-protection fix. The registered domain was retained. No claim is made that the account has zero billable resources.
-
-See [implementation evidence](docs/evidence.md) and [cleanup](docs/cleanup.md) for scope and limitations.
-
+Details and limits are recorded in [implementation evidence](docs/evidence.md) and [cleanup](docs/cleanup.md).
