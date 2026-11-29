@@ -2,6 +2,21 @@
 
 A deployment and infrastructure portfolio for the OpenTelemetry Astronomy Shop demo. This is a sample application, not a production e-commerce service. This repository contains Terraform, Kubernetes manifests, an Argo CD Application template, static checks, and project documentation. Application source and Docker build contexts remain in the [original source repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project); they are not duplicated here.
 
+## Project metrics and improvements
+
+These figures summarize the delivered setup and supplied implementation evidence. They measure project coverage and verified outcomes; no before-and-after deployment-time, uptime, or cost baseline was provided, so no percentage gains are claimed.
+
+| Metric | Recorded result | Improvement demonstrated |
+| --- | --- | --- |
+| Terraform reuse | 2 modules: VPC and EKS | Turns infrastructure setup into repeatable, reviewable configuration. |
+| Automated review checks | 2 checks configured: Terraform formatting and YAML lint | Adds consistent feedback to pull requests before merge. |
+| Kubernetes coverage | 40 workload and service manifests | Keeps the demo components' deployment settings together for review and reuse. |
+| GitOps path | 1 Argo CD Application template; automated sync disabled | Provides a review-first path to reconcile manifests to a prepared cluster. |
+| Traffic verification | 1 of 3 checks verified: HTTP through the ALB passed; DNS and HTTPS remain unverified | Confirms the tested HTTP route while making remaining validation visible. |
+| Workload health visibility | 1 app was `Synced` but `Degraded`, with a pod pending at the final capture | Records health separately from sync status and identifies unfinished recovery work. |
+| Infrastructure cleanup | Targeted cleanup completed for the named project resources; domain retained | Reduces exposure to ongoing project-resource charges; this is not an account-wide billing check. |
+| Operator documentation | 8 guides covering setup, security, evidence, troubleshooting, and cleanup | Improves handoff by making the operational steps and limits easier to find. |
+
 ## Start here
 
 1. Read the [deployment guide](docs/deployment.md) and [Terraform guide](docs/terraform.md) before changing cloud resources.
@@ -94,4 +109,3 @@ Course notes are not redistributed. Review the [attribution and licensing](docs/
 ## Safety and cost
 
 GitHub Actions is read-only and does not deploy, create AWS resources, publish images, or edit manifests. Argo CD automated sync is disabled. Terraform apply, cluster changes, and Argo CD sync require a manual operator decision. EKS control planes, worker nodes, NAT gateways, load balancers, and storage can incur charges; check the plan and account before proceeding.
-
