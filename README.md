@@ -1,10 +1,51 @@
 # End-to-End E-Commerce DevOps and GitOps on AWS
 
-A portfolio repository for the deployment, infrastructure, and GitOps configuration of the OpenTelemetry Astronomy Shop demo. It contains Terraform, Kubernetes manifests, an Argo CD Application template, static validation, and implementation-focused documentation. The application source remains in its [original repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project) and is not duplicated here.
+A deployment and infrastructure portfolio for the OpenTelemetry Astronomy Shop demo. This is a sample application, not a production e-commerce service. This repository contains Terraform, Kubernetes manifests, an Argo CD Application template, static checks, and project documentation. Application source and Docker build contexts remain in the [original source repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project); they are not duplicated here.
 
-> **Status:** EKS was provisioned with Terraform. HTTP routing through an ALB was verified using `curl --resolve`. Public DNS and HTTPS were not verified. At the final Argo CD capture, `product-catalog` was `Synced` but `Degraded`, with a new pod still pending. These are historical implementation notes, not a claim that the environment is currently live or healthy.
+## Start here
 
-> **Safety:** GitHub Actions checks Terraform formatting and YAML. It does not publish images, change manifests, deploy to AWS, or create infrastructure. Argo CD automated sync is disabled. Review plans and manifest diffs before any manual operation.
+1. Read the [deployment guide](docs/deployment.md) and [Terraform guide](docs/terraform.md) before changing cloud resources.
+2. Run the repository's local static checks from the project root:
+
+   ```sh
+   terraform fmt -check -recursive infrastructure/terraform
+   python -m pip install yamllint==1.35.1
+   yamllint -d relaxed .github gitops application/kubernetes
+   ```
+
+   These checks validate formatting and YAML. They do not build application images, contact AWS, or deploy anything. GitHub Actions runs these checks for pull requests to `main` or when manually started.
+3. Choose the [Terraform path](docs/terraform.md) if you intend to create infrastructure, or the [Kubernetes and Argo CD path](docs/deployment.md#kubernetes-and-argo-cd) for a prepared cluster. Review every plan and manifest diff before any manual apply or sync.
+
+## Application source and images
+
+This repo does not contain Dockerfiles, application build contexts, or an image publishing workflow. Use the [original application repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project) for source and image build instructions. Before deploying, make sure every image referenced by the Kubernetes manifests exists in a registry your cluster can access. In particular, replace `YOUR_DOCKERHUB_USERNAME` and `YOUR_IMAGE_TAG` in the product-catalog deployment. This repository does not build or push that image.
+
+## Configuration to supply
+
+Keep real values in local files and replace the example placeholders for your environment.
+
+| Setting | Template or manifest | What to provide |
+| --- | --- | --- |
+| AWS region, cluster name, availability zones, and network ranges | `infrastructure/terraform/eks/terraform.tfvars.example` | Copy to local `terraform.tfvars`; choose region-valid zones and non-overlapping CIDRs. |
+| State bucket, backend region, and lock-table name | `infrastructure/terraform/backend/backend.hcl.example` and `terraform.tfvars.example` | Use unique names; keep the filled files local. |
+| GitHub owner and repository | `gitops/argocd/product-catalog-application.yaml` | Replace `YOUR_GITHUB_USERNAME` with the repository owner. |
+| Product-catalog container image | `application/kubernetes/productcatalog/deploy.yaml` | Replace `YOUR_DOCKERHUB_USERNAME` and `YOUR_IMAGE_TAG` with a published image and tag. |
+
+The [security guide](docs/security.md) explains which generated configuration and credentials must stay out of Git.
+
+## Historical implementation status
+
+The results below describe the supplied implementation evidence. They do not mean the AWS environment is still running. Execution timestamps were not included with the handoff.
+
+| Area | Recorded result |
+| --- | --- |
+| EKS and VPC | EKS was provisioned with Terraform; the ALB controller IRSA trust policy was corrected using the active cluster OIDC issuer. |
+| ALB HTTP | The Astronomy Shop responded over HTTP using `curl --resolve`, which bypasses DNS. |
+| Public DNS and HTTPS | Not verified. |
+| Argo CD | At the final capture, `product-catalog` was `Synced` but `Degraded`, with a new pod pending. A sync status alone did not confirm workload health. |
+| Cleanup | Targeted project resources were removed; the registered domain was retained. No account-wide zero-billing check was performed. |
+
+See [implementation evidence](docs/evidence.md), [troubleshooting](docs/troubleshooting.md), and [cleanup](docs/cleanup.md) for details and limits.
 
 ## Architecture
 
@@ -21,34 +62,36 @@ flowchart LR
   DNS[Route 53] -. optional, not verified .-> ALB
   TF[Terraform] --> Network[VPC, subnets, NAT]
   TF --> EKS
-  TF -. remote state .-> State[S3 and DynamoDB]
+  TF -. remote state template .-> State[S3 and DynamoDB]
 ```
 
-Route 53 and HTTPS are target integrations, not verified endpoints. The diagram shows the historical design and current repository boundaries.
+The diagram shows the project design and historical run. The EKS cluster and backend resources were cleaned up. The dotted Route 53 path was not verified; the remote-state files here are bootstrap templates.
 
 ## Repository map
 
 | Path | Purpose |
 | --- | --- |
 | `application/kubernetes/` | Kubernetes deployment and service manifests copied from the source project. |
-| `application/LICENSE` | Retained upstream application license for the copied manifests. |
+| `application/LICENSE` | Upstream license retained for the copied manifests. |
 | `infrastructure/terraform/eks/` | VPC, EKS, and managed node-group Terraform configuration. |
 | `infrastructure/terraform/backend/` | Separate S3 state bucket and DynamoDB lock-table bootstrap template. |
-| `gitops/argocd/` | Argo CD Application template with manual sync. |
-| `docs/` | Architecture, setup, verification, troubleshooting, attribution, and cleanup. |
+| `gitops/argocd/` | Argo CD Application template with automated sync disabled. |
+| `docs/` | Setup, architecture, security, verification, troubleshooting, attribution, and cleanup guidance. |
 
-The full application source and Docker Compose configuration are linked from the [original source repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project). Course notes are not redistributed; see [Attribution and licensing](docs/attribution.md).
+## Documentation
 
-## AWS and GitOps workflow
+- [Architecture](docs/architecture.md)
+- [Deployment steps](docs/deployment.md)
+- [Terraform and state](docs/terraform.md)
+- [Security and configuration](docs/security.md)
+- [Verification evidence](docs/evidence.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Cleanup and cost control](docs/cleanup.md)
+- [Attribution and licensing](docs/attribution.md)
 
-Read the [deployment guide](docs/deployment.md) and [Terraform guide](docs/terraform.md) first. Templates use placeholders and require account-specific values. Terraform apply, cluster changes, and Argo CD sync are manual operator decisions; none run from GitHub Actions.
+Course notes are not redistributed. Review the [attribution and licensing](docs/attribution.md) page before reusing copied materials.
 
-## What was verified
+## Safety and cost
 
-- Terraform provisioned an EKS environment, and an ALB controller IRSA trust issue was corrected using the active cluster's OIDC issuer.
-- HTTP through the ALB returned the Astronomy Shop when tested with `curl --resolve`.
-- Public DNS and HTTPS were not verified.
-- `product-catalog` was `Synced` but `Degraded` at the final Argo CD capture, with a new pod pending.
-- Targeted AWS cleanup was completed for the project resources. The domain registration was retained. No account-wide zero-billing claim is made.
+GitHub Actions is read-only and does not deploy, create AWS resources, publish images, or edit manifests. Argo CD automated sync is disabled. Terraform apply, cluster changes, and Argo CD sync require a manual operator decision. EKS control planes, worker nodes, NAT gateways, load balancers, and storage can incur charges; check the plan and account before proceeding.
 
-Details and limits are recorded in [implementation evidence](docs/evidence.md) and [cleanup](docs/cleanup.md).
