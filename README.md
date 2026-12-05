@@ -2,6 +2,21 @@
 
 A deployment and infrastructure portfolio for the OpenTelemetry Astronomy Shop demo. This is a sample application, not a production e-commerce service. This repository contains Terraform, Kubernetes manifests, an Argo CD Application template, static checks, and project documentation. Application source and Docker build contexts remain in the [original source repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project); they are not duplicated here.
 
+## Product catalog rollout verification
+
+**Recorded observation.** Argo CD reported the product catalog as synced while its workload was degraded and a pod remained pending. The [implementation evidence](docs/evidence.md) records the last observed state. Recovery remains unverified.
+
+**Next QA exercise.** On a prepared test cluster, record the Git revision and inspect each layer independently.
+
+| Question | Evidence to collect | Completion condition |
+| --- | --- | --- |
+| Did Argo CD apply the intended revision? | Application revision, sync status and timestamp | The synced revision matches the reviewed commit. |
+| Can Kubernetes run the workload? | Deployment conditions, available replicas and pending pod events | The desired replicas are available. Capture the actual scheduling or startup reason before choosing a fix. |
+| Does the application path work? | A synthetic storefront request that exercises the catalog, its response and timestamp | The expected catalog content is returned. Record DNS, TLS and direct HTTP checks separately. |
+| Was the environment cleaned up? | Inventory of test resources before and after teardown | Record which cluster, load balancer and network resources were removed or intentionally retained. |
+
+For the run record, link the reviewed manifest change, redacted before/after events, observed cause and validation output. Measure recovery from the start of the corrective change through the successful catalog check. Record the result only after the exercise is complete.
+
 ## Project metrics and improvements
 
 These figures summarize the delivered setup and supplied implementation evidence. They measure project coverage and verified outcomes; no before-and-after deployment-time, uptime, or cost baseline was provided, so no percentage gains are claimed.
