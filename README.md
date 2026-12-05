@@ -1,4 +1,4 @@
-# End-to-End E-Commerce DevOps and GitOps on AWS
+# E-Commerce Storefront on Amazon EKS with Terraform & Argo CD
 
 A deployment and infrastructure portfolio for the OpenTelemetry Astronomy Shop demo. This is a sample application, not a production e-commerce service. This repository contains Terraform, Kubernetes manifests, an Argo CD Application template, static checks, and project documentation. Application source and Docker build contexts remain in the [original source repository](https://github.com/ashutoshnagpure21/Ecommerce-Devops-Project); they are not duplicated here.
 
